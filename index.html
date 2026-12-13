@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Couch Cards</title>
+<meta name="claude:search" content="Couch Cards is a party game app with Most Likely To, Would You Rather, Hot Seat and Match Maker. Host online rooms with chat, join with a code, or pass one phone around.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1714">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Playfair+Display:wght@900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);--bg:#f4efe8;--ink:#1b1613;--or:#c9532c;--cr:#f7f0e6;--dk:#1a1714}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1916;--ink:#f4efe8;--w:#2b2521}}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Lato,system-ui,sans-serif;text-align:center}
+main{max-width:520px;margin:0 auto;padding:0 18px 40px}
+.hd{background:radial-gradient(circle at 50% 0,#33261d,var(--dk) 70%);margin:0 -18px 24px;padding:56px 0 48px;border-radius:0 0 22px 22px;box-shadow:0 6px 14px #0004}
+.hd.s{padding:22px 0 18px;margin-bottom:18px}
+h1{font:900 clamp(2.6rem,12vw,4rem)/.95 "Playfair Display",Georgia,serif;color:var(--cr);margin:0;letter-spacing:1px}
+h1 span{display:block;color:var(--or)}
+.hd.s h1{font-size:1.9rem;display:flex;gap:.4em;justify-content:center}
+h2{margin:.2rem 0 1rem}
+button{font:900 1.05rem Lato,system-ui,sans-serif;border:0;border-radius:16px;padding:1.05rem;width:100%;margin:.4rem 0;background:#fff;color:#1b1613;box-shadow:0 2px 8px #0002;cursor:pointer}
+button.o{background:var(--or);color:#fff}
+button.l{background:none;border:2px solid var(--or);color:var(--or);width:auto;padding:.8rem 1.6rem;letter-spacing:2px;text-transform:uppercase;font-size:.9rem;box-shadow:none}
+button.back{background:none;box-shadow:none;color:var(--or);width:auto;padding:.4rem;display:block}
+button.g{text-align:left}
+button.g small{display:block;font-weight:400;opacity:.7;margin-top:2px}
+button:focus,input:focus{outline:4px solid var(--or);outline-offset:3px}
+input{font:700 1.1rem Lato,system-ui,sans-serif;padding:1rem;border-radius:14px;border:2px solid #0002;width:100%;box-sizing:border-box;margin:.35rem 0;background:#fff;color:#1b1613}
+.box{background:#fff;color:#1b1613;border-radius:18px;padding:16px;margin:18px 0;box-shadow:0 2px 8px #0002}
+.card{background:var(--dk);color:var(--cr);border-radius:22px;min-height:24vh;display:flex;align-items:center;justify-content:center;padding:22px;font:900 clamp(1.4rem,6vw,2rem)/1.25 "Playfair Display",Georgia,serif;margin:12px 0;white-space:pre-line}
+.who{color:var(--or);font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:.85rem}
+#chat{background:#0001;border-radius:14px;height:20vh;overflow:auto;text-align:left;padding:10px;margin:10px 0}
+#chat div{margin:3px 0}
+.st{display:flex;align-items:center;gap:10px}.st button{width:60px}.st b{flex:1;font-size:1.2rem}
+#toast{position:fixed;left:0;right:0;bottom:14px;font-weight:900}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+<div class="hd"><h1>COUCH<span>CARDS</span></h1></div>
+<div style="min-height:22vh"></div>
+<button class="o" id="bHost">Host a Game</button>
+<button id="bJoin">Join a Game</button>
+<div style="margin-top:12vh"><button class="l" id="bHow">How to play</button></div>
+</section>
+
+<section id="host" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<h2>Host a Game</h2><p>Pick a game to play online with friends.</p>
+<div class="gl" data-m="online"></div>
+<div class="box"><h2>One phone</h2><p>No internet? Pass one phone around the group.</p><button class="o" id="bOne">Play on one phone</button></div>
+</section>
+
+<section id="one" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<h2>One phone</h2><p>How many players?</p>
+<div class="st"><button id="mn">−</button><b id="pn"></b><button id="pp">+</button></div>
+<p>Tap a box to type a name, or leave it as is.</p><div id="names"></div>
+<div class="gl" data-m="local"></div>
+</section>
+
+<section id="hn" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<h2>Create room</h2><input id="hname" maxlength="16" placeholder="Your name">
+<button class="o" id="bCreate">Create room</button>
+</section>
+
+<section id="join" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<h2>Join a Game</h2>
+<input id="jname" maxlength="16" placeholder="Your name">
+<input id="jcode" maxlength="4" placeholder="4-letter room code" style="text-transform:uppercase">
+<button class="o" id="bGo">Join</button>
+</section>
+
+<section id="room" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Leave</button>
+<p><b id="rinfo"></b></p><p id="pl"></p>
+<div class="gl" id="rg" data-m="room"></div>
+<div class="who" id="rwho"></div>
+<div class="card" id="rcard">Waiting for the host to pick a game…</div>
+<div id="rch"></div><button class="o" id="rnext" hidden>Next</button>
+<div id="chat" aria-live="polite"></div>
+<input id="cin" maxlength="140" placeholder="Type a message"><button id="csend">Send</button>
+</section>
+
+<section id="play" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<div class="who" id="lwho"></div><div class="card" id="lcard"></div>
+<div id="lch"></div><button class="o" id="lnext" hidden>Next</button>
+</section>
+
+<section id="how" hidden>
+<div class="hd s"><h1>COUCH <span>CARDS</span></h1></div>
+<button class="back">← Back</button>
+<h2>How to play</h2>
+<div class="box"><b>Most Likely To</b><br>Everyone points at the person who fits the card best.</div>
+<div class="box"><b>Would You Rather</b><br>Pick one option and say why.</div>
+<div class="box"><b>Hot Seat</b><br>Take turns answering the question or doing the challenge.</div>
+<div class="box"><b>Match Maker</b><br>Everyone secretly picks one of two options. If you all pick the same one, it's a match!</div>
+<div class="box"><b>Online or one phone</b><br>Host a Game, then share the 4-letter code and friends tap Join a Game. Or choose One phone and pass it around.</div>
+</section>
+<div id="toast" aria-live="polite"></div>
+</main>
+<script>
+const D={
+"Most Likely To":["forget their own birthday","become famous by accident","survive a zombie outbreak","sleep through an alarm for an hour","laugh at the worst moment","spend all their money on snacks","get lost with a map open","rage quit a board game","adopt five pets","reply to a message three days late","talk their way out of trouble","start a business with a silly name"],
+"Would You Rather":["be able to fly or be invisible?","always be 10 minutes late or 40 minutes early?","give up music or give up films?","have a rewind button or a pause button for life?","live by the sea or in the mountains?","only whisper or only shout?","fight one giant chicken or fifty tiny horses?","never use your phone or never eat dessert?","read minds or see one day ahead?","have summer forever or winter forever?","be the funniest or the smartest in the room?","cook every meal or wash every dish?"],
+"Hot Seat":["What’s a skill you pretend to have?","What was your strangest childhood belief?","Which food would you defend to the end?","What’s the most useless thing you own?","Who here would you want on your quiz team?","What would your movie be called?","What’s a small thing that makes your day?","What did you last search for that was silly?","Do your best impression of an animal.","What’s your most unpopular snack opinion?","What would you do with a free week?","Tell us your worst haircut story."],
+"Match Maker":[["Pizza","Burgers"],["Beach","Mountains"],["Cats","Dogs"],["Sweet","Salty"],["Morning","Night"],["Movies","Games"],["Summer","Winter"],["Coffee","Tea"],["Road trip","Flight"],["Text","Call"],["Books","Podcasts"],["Sunrise","Sunset"]]};
+const SUB={"Most Likely To":"Point at who fits best","Would You Rather":"Pick one and explain","Hot Seat":"Answer or do the challenge","Match Maker":"Pick the same without peeking"};
+const MM="Match Maker";
+const $=id=>document.getElementById(id);
+const SEC=["home","host","one","hn","join","room","play","how"];
+const shuffle=a=>{for(let j=a.length-1;j>0;j--){const r=Math.random()*(j+1)|0;[a[j],a[r]]=[a[r],a[j]]}return a};
+const btn=(t,f,c)=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;if(c)b.className=c;return b};
+function go(id){SEC.forEach(s=>$(s).hidden=s!==id);scrollTo(0,0);const f=document.querySelector("#"+id+" button:not(.back), #"+id+" input");f&&f.focus()}
+function toast(t){$("toast").textContent=t;setTimeout(()=>{$("toast").textContent=""},3500)}
+const BACK={host:"home",one:"host",hn:"host",join:"home",how:"home",play:"one",room:"home"};
+document.querySelectorAll(".back").forEach(b=>b.onclick=()=>back());
+function back(){const s=SEC.find(x=>!$(x).hidden);if(s==="home")return;if(s==="room")leave();go(BACK[s])}
+$("bHost").onclick=()=>go("host");$("bJoin").onclick=()=>go("join");$("bHow").onclick=()=>go("how");$("bOne").onclick=()=>go("one");
+let pend="",N=4;
+document.querySelectorAll(".gl").forEach(el=>{for(const g in D){const b=btn(g,()=>{if(el.dataset.m==="online"){pend=g;go("hn")}else if(el.dataset.m==="local")startLocal(g);else startOnline(g)},"g");const s=document.createElement("small");s.textContent=SUB[g];b.appendChild(s);el.appendChild(b)}});
+let NM=[];
+function pn(){$("pn").textContent=N+" players";const w=$("names");w.innerHTML="";for(let k=0;k<N;k++){const i=document.createElement("input");i.maxLength=16;i.placeholder="Player "+(k+1);i.value=NM[k]||"";i.oninput=()=>{NM[k]=i.value};w.appendChild(i)}}pn();
+$("mn").onclick=()=>{N=Math.max(2,N-1);pn()};$("pp").onclick=()=>{N=Math.min(10,N+1);pn()};
+
+/* one phone */
+let L={};
+function startLocal(g){L={g,n:N,nm:Array.from({length:N},(_,k)=>(NM[k]||"").trim().slice(0,16)||"Player "+(k+1)),k:0,i:0,d:shuffle([...D[g]]),p:[],ph:"pass"};renderL();go("play")}
+function renderL(){const c=$("lcard"),ch=$("lch"),nx=$("lnext");ch.innerHTML="";nx.hidden=true;const who=L.nm[L.k];
+if(L.g!==MM){$("lwho").textContent=L.g+" · "+who+" reads";c.textContent=L.d[L.i];nx.hidden=false;nx.textContent="Next card";return}
+const q=L.d[L.i];
+if(L.ph==="pass"){$("lwho").textContent=MM;c.textContent="Pass the phone to "+who;const rn=document.createElement("input");rn.maxLength=16;rn.value=who;rn.setAttribute("aria-label","Your name");ch.appendChild(rn);ch.appendChild(btn("I'm ready",()=>{L.nm[L.k]=rn.value.trim().slice(0,16)||who;L.ph="pick";renderL()},"o"))}
+else if(L.ph==="pick"){$("lwho").textContent=who+", choose secretly";c.textContent=q[0]+" or "+q[1]+"?";q.forEach((o,x)=>ch.appendChild(btn(o,()=>{L.p.push(x);L.k++;L.ph=L.k>=L.n?"rev":"pass";renderL()})))}
+else{const m=L.p.every(v=>v===L.p[0]);$("lwho").textContent=m?"It's a match!":"No match";c.textContent=L.p.map((v,x)=>L.nm[x]+": "+q[v]).join("\n");nx.hidden=false;nx.textContent="Next question"}}
+$("lnext").onclick=()=>{if(L.g===MM){L.i=(L.i+1)%L.d.length;L.k=0;L.p=[];L.ph="pass"}else{L.i=(L.i+1)%L.d.length;L.k=(L.k+1)%L.n}renderL()};
+
+/* online rooms + chat (PeerJS peer to peer) */
+let peer=null,conns=[],isHost=false,hc=null,me="",R={g:"",d:[],i:0,picks:{}},cur=null;
+const BAD=/\b(fuck|shit|bitch|cunt|nigg\w*|fag\w*|slut|whore)\b/gi;
+const clean=s=>String(s||"").slice(0,140).replace(BAD,"***");
+function leave(){try{peer&&peer.destroy()}catch(e){}peer=null;conns=[];hc=null;isHost=false;R={g:"",d:[],i:0,picks:{}}}
+const bcast=o=>conns.forEach(c=>c.open&&c.send(o));
+function addChat(n,m,sys){const d=document.createElement("div");if(sys){d.textContent=m;d.style.opacity=.7}else{const b=document.createElement("b");b.textContent=n+": ";d.appendChild(b);d.appendChild(document.createTextNode(m))}$("chat").appendChild(d);$("chat").scrollTop=1e9}
+function plist(){const l=[me,...conns.map(c=>c.nm||"…")];$("pl").textContent="Players: "+l.join(", ");bcast({t:"pl",l})}
+function enter(code){go("room");$("rinfo").textContent="Room code: "+code;$("chat").innerHTML="";$("rg").hidden=!isHost;$("rnext").hidden=true;if(isHost){plist();if(pend){startOnline(pend);pend=""}}addChat("","Connected. Be kind in chat.",1)}
+function startOnline(g){R={g,d:shuffle([...D[g]]),i:0,picks:{}};sendQ()}
+function sendQ(){const x=R.d[R.i];R.picks={};showQ(R.g,x);bcast({t:"q",g:R.g,x});$("rnext").hidden=R.g===MM}
+function showQ(g,x){cur={g,x};const ch=$("rch");ch.innerHTML="";$("rwho").textContent=g;if(g===MM){$("rcard").textContent=x[0]+" or "+x[1]+"?";x.forEach((o,k)=>ch.appendChild(btn(o,()=>pick(k))))}else $("rcard").textContent=x}
+function pick(k){$("rch").innerHTML="";$("rwho").textContent="Locked in: "+cur.x[k]+". Waiting for others…";if(isHost){R.picks.__h=k;check()}else if(hc&&hc.open)hc.send({t:"pick",v:k})}
+function check(){const need=conns.length+1;if(Object.keys(R.picks).length<need)return;const x=R.d[R.i],l=[[me,x[R.picks.__h]],...conns.map(c=>[c.nm||"Guest",x[R.picks[c.peer]]])];const m={t:"rev",m:l.every(a=>a[1]===l[0][1]),l};showRev(m);bcast(m);$("rnext").hidden=false}
+function showRev(m){$("rch").innerHTML="";$("rwho").textContent=m.m?"It's a match!":"No match";$("rcard").textContent=m.l.map(a=>a[0]+": "+a[1]).join("\n")}
+$("rnext").onclick=()=>{R.i=(R.i+1)%R.d.length;sendQ()};
+const mkCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join("");
+$("bCreate").onclick=()=>{me=clean($("hname").value.trim())||"Host";leave();makeRoom()};
+function makeRoom(){const code=mkCode();peer=new Peer("couchcards-"+code);
+peer.on("open",()=>{isHost=true;enter(code)});
+peer.on("error",e=>{if(e.type==="unavailable-id")makeRoom();else{toast("Could not connect ("+e.type+")");go("host")}});
+peer.on("connection",c=>{c.on("open",()=>{conns.push(c);if(R.g)c.send({t:"q",g:R.g,x:R.d[R.i]})});
+c.on("data",d=>{if(d.t==="hello"){c.nm=clean(d.n).slice(0,16)||"Guest";addChat("",c.nm+" joined",1);bcast({t:"sys",m:c.nm+" joined"});plist()}
+else if(d.t==="chat"){const m=clean(d.m);addChat(c.nm,m);bcast({t:"chat",n:c.nm,m})}
+else if(d.t==="pick"&&R.g===MM&&(d.v===0||d.v===1)){R.picks[c.peer]=d.v;check()}});
+c.on("close",()=>{conns=conns.filter(x=>x!==c);plist();if(R.g===MM)check()})})}
+$("bGo").onclick=()=>{me=clean($("jname").value.trim())||"Guest";const code=$("jcode").value.trim().toUpperCase();if(code.length!==4){toast("Enter the 4-letter code");return}
+leave();peer=new Peer();
+peer.on("open",()=>{hc=peer.connect("couchcards-"+code);
+hc.on("open",()=>{hc.send({t:"hello",n:me});enter(code)});
+hc.on("data",d=>{if(d.t==="q")showQ(d.g,d.x);else if(d.t==="rev")showRev(d);else if(d.t==="chat")addChat(d.n,d.m);else if(d.t==="sys")addChat("",d.m,1);else if(d.t==="pl")$("pl").textContent="Players: "+d.l.join(", ")});
+hc.on("close",()=>{if(!$("room").hidden){toast("The host left");back()}})});
+peer.on("error",e=>toast(e.type==="peer-unavailable"?"Room not found":"Could not connect ("+e.type+")"))};
+function sendChat(){const v=$("cin").value.trim();if(!v)return;$("cin").value="";const m=clean(v);
+if(isHost){addChat(me,m);bcast({t:"chat",n:me,m})}else if(hc&&hc.open)hc.send({t:"chat",m})}
+$("csend").onclick=sendChat;$("cin").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+
+/* controller + keyboard */
+function move(d){const l=[...document.querySelectorAll("section:not([hidden]) button, section:not([hidden]) input")].filter(x=>x.offsetParent);if(!l.length)return;const n=l.indexOf(document.activeElement);l[(n+d+l.length)%l.length].focus()}
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(["ArrowRight","ArrowDown"].includes(e.key)){e.preventDefault();move(1)}else if(["ArrowLeft","ArrowUp"].includes(e.key)){e.preventDefault();move(-1)}else if(e.key==="Escape")back()});
+let prev=[];
+function pad(){const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);if(g){const p=g.buttons.map(b=>b.pressed),hit=n=>p[n]&&!prev[n];if(hit(15)||hit(13))move(1);if(hit(14)||hit(12))move(-1);if(hit(0)&&document.activeElement.click)document.activeElement.click();if(hit(1))back();prev=p}requestAnimationFrame(pad)}
+pad();$("bHost").focus();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
